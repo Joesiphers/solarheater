@@ -5,6 +5,7 @@ import ntc
 import mqtt_handle as mh
 from timer import is_time_to_heat
 from set_local_time import get_local_time
+from config import WIFI_SSID, WIFI_PASSWORD
 
 # Hardware
 relay = machine.Pin(5, machine.Pin.OUT, value=0)
@@ -22,7 +23,7 @@ def connect_wifi():
     wlan.active(True)
     print("wifi1", wlan.isconnected())
     if not wlan.isconnected():
-        wlan.connect("OpenWrt", "wwssxx88A!")
+        wlan.connect(WIFI_SSID, WIFI_PASSWORD)
         print("wifi", wlan.isconnected())
         
         print(wlan.isconnected(),wlan.ifconfig())

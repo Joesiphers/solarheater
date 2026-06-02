@@ -1,0 +1,27 @@
+# ============================================================
+# .gitignore
+# ============================================================
+
+# Local secrets (NEVER commit)
+config.py
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+
+# MicroPython build artefacts
+.mpyproject.json
+*.mpy
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Download / temp files
+*.crdownload
+*.tmp
+*.bak

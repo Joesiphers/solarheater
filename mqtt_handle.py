@@ -1,6 +1,8 @@
 import ujson as json, ssl, gc, time
 from robust import MQTTClient
 from states import state
+from config import (MQTT_BROKER, MQTT_PORT, MQTT_CLIENT_ID,
+                    MQTT_USER, MQTT_PASSWORD, MQTT_TOKEN)
 # Helper for formatted time
 
 def on_message(topic, msg):
@@ -41,10 +43,8 @@ def on_message(topic, msg):
 
 
 
-# Config
-MQTT_BROKER = "nf4afc19.ala.us-east-1.emqxsl.com"
-MQTT_CLIENT_ID = "esp8266_solar_heater"
-MQTT_PORT = 8883
+# Config is imported at the top of this file from config.py
+# (MQTT_BROKER, MQTT_PORT, MQTT_CLIENT_ID, MQTT_USER, MQTT_PASSWORD, MQTT_TOKEN)
 
 # --- 2. THE CERTIFICATE (Embedded) ---
 CA = """\
@@ -94,7 +94,9 @@ try:
 except Exception as e:
     print("SSL Context Error:", e)
 sslctx = ssl.SSLContext(ssl_params)    
-client = MQTTClient(MQTT_CLIENT_ID, MQTT_BROKER, port=8883, user="jzhou", password="wsx", keepalive=60, ssl=sslctx)
+client = MQTTClient(MQTT_CLIENT_ID, MQTT_BROKER, port=MQTT_PORT,
+                    user=MQTT_USER, password=MQTT_PASSWORD,
+                    keepalive=60, ssl=sslctx)
 
 client.set_last_will("solar_heater_status", b"offline", retain=True, qos=1)
 client.set_callback(on_message)

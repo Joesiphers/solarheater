@@ -4,6 +4,7 @@ import ntc
 import mqtt_handle as mh
 from timer import is_time_to_heat
 from set_local_time import get_local_time
+from config import WIFI_SSID, WIFI_PASSWORD
 
 # Blink
 relay = machine.Pin(5, machine.Pin.OUT, value=0)
@@ -23,7 +24,7 @@ def connect_wifi():
     wlan = network.WLAN(network.WLAN.IF_STA)
     wlan.active(True)
     if not wlan.isconnected():
-        wlan.connect("OpenWrt", "wwssxx88A!")
+        wlan.connect(WIFI_SSID, WIFI_PASSWORD)
         for attempt in range(60):
             #wdt.feed() 
             if wlan.isconnected():
