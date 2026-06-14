@@ -5,6 +5,10 @@ import simple
 class MQTTClient(simple.MQTTClient):
     DELAY = 2
     DEBUG = False
+    # Maximum reconnect attempts before giving up
+    MAX_RECONNECT_ATTEMPTS = 3
+    # Socket connect timeout in seconds for MQTT connections
+    CONNECT_TIMEOUT = 5
 
     def delay(self, i):
         time.sleep(self.DELAY)
@@ -17,30 +21,40 @@ class MQTTClient(simple.MQTTClient):
                 print("mqtt: %r" % e)
 
     def reconnect(self):
+        """
+        Reconnect with a socket timeout so we never block forever.
+        Returns True on success, False after exhausting retries.
+        """
         i = 0
-        while 1:
+        while i < self.MAX_RECONNECT_ATTEMPTS:
             try:
-                return super().connect(False)
+                # Use a 5-second timeout for TCP connect + TLS handshake
+                super().connect(False, timeout=self.CONNECT_TIMEOUT)
+                return True
             except OSError as e:
                 self.log(True, e)
                 i += 1
-                self.delay(i)
+                if i < self.MAX_RECONNECT_ATTEMPTS:
+                    self.delay(i)
+        return False
 
     def publish(self, topic, msg, retain=False, qos=0):
-        while 1:
-            try:
+        try:
+            return super().publish(topic, msg, retain, qos)
+        except OSError as e:
+            self.log(False, e)
+            if self.reconnect():
                 return super().publish(topic, msg, retain, qos)
-            except OSError as e:
-                self.log(False, e)
-            self.reconnect()
+            raise
 
     def wait_msg(self):
-        while 1:
-            try:
+        try:
+            return super().wait_msg()
+        except OSError as e:
+            self.log(False, e)
+            if self.reconnect():
                 return super().wait_msg()
-            except OSError as e:
-                self.log(False, e)
-            self.reconnect()
+            raise
 
     def check_msg(self, attempts=2):
         while attempts:
@@ -49,5 +63,6 @@ class MQTTClient(simple.MQTTClient):
                 return super().wait_msg()
             except OSError as e:
                 self.log(False, e)
-            self.reconnect()
+                if not self.reconnect():
+                    break
             attempts -= 1
