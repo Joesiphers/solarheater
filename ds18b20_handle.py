@@ -1,7 +1,8 @@
 import machine, onewire, ds18x20, time
+from pin_map import DS18B20_PIN
 
-# DS18B20 on GPIO12 (D6)
-ds_sensor = ds18x20.DS18X20(onewire.OneWire(machine.Pin(12)))
+# DS18B20 on DS18B20_PIN (D6 = GPIO12 by default — see pin_map.py)
+ds_sensor = ds18x20.DS18X20(onewire.OneWire(machine.Pin(DS18B20_PIN)))
 ds_roms = []
 
 def get_safe_temp():
