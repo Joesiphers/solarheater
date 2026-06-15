@@ -49,8 +49,8 @@ ADC_PINS   = {"A0"}                # ADC is on TOUT / ADC(0)
 # These are the pins currently used by this project. If you
 # re-wire, only change them here and the rest of the code adapts.
 RELAY_PIN = PIN_D1
-LED_PIN = PIN_D4 # D1  → GPIO5   (onboard led control)
-MANUAL_HEATING_TIME=1200
+LED_PIN = PIN_D4 #   → GPIO 2   (onboard led control)
+
 DS18B20_PIN   = PIN_D2   # D2  → GPIO4   (DS18B20 data, 4.7k pull-up to 3V3)
 NTC_ADC_PIN   = "A0"     # A0 → ADC(0)  (NTC thermistor voltage divider)
 

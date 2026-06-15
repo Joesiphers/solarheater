@@ -27,7 +27,8 @@ mqtt_ready = False
 wlan = network.WLAN(network.STA_IF)
 
 
-async def wifi_manager(wdt, check_interval=3):
+async def wifi_manager(wdt=None, check_interval=3):
+    print ("check 1")
     """
     Coroutine: monitor WiFi and reconnect when lost.
     Feeds WDT every check_interval seconds.
@@ -53,7 +54,8 @@ async def wifi_manager(wdt, check_interval=3):
                     if wlan.isconnected():
                         break
                     await asyncio.sleep(1)
-                    wdt.feed()
+                    if wdt:
+                        wdt.feed()
 
                 if wlan.isconnected():
                     wifi_connected = True
@@ -70,13 +72,17 @@ async def wifi_manager(wdt, check_interval=3):
         # Wait before retry
         for _ in range(check_interval):
             await asyncio.sleep(1)
-            wdt.feed()
+            if wdt:
+                wdt.feed()
 
 
-async def mqtt_manager(wdt, retry_interval=30):
+async def mqtt_manager(wdt=None, retry_interval=30):
+    print ("check 2")
     """
     Coroutine: wait for WiFi then connect MQTT.
     Reconnects automatically when MQTT or WiFi drops.
+    Detects WiFi loss immediately — marks mqtt_ready=False on any cycle
+    where WiFi is down.
     Sets mqtt_ready global flag.
     """
     global mqtt_ready, wifi_connected
@@ -86,16 +92,31 @@ async def mqtt_manager(wdt, retry_interval=30):
             # Wait for WiFi first
             while not wifi_connected:
                 await asyncio.sleep(1)
-                wdt.feed()
+                if wdt:
+                    wdt.feed()
+
+            # Check WiFi is still connected every second when MQTT is up
+            if mqtt_ready:
+                if not wifi_connected or not wlan.isconnected():
+                    mqtt_ready = False
+                    print("MQTT: WiFi lost, resetting MQTT")
+                    try:
+                        mh.client.disconnect()
+                    except Exception:
+                        pass
+                    await asyncio.sleep(1)
+                    continue
 
             if not mqtt_ready:
                 print("MQTT: Connecting...")
-                wdt.feed()
+                if wdt:
+                    wdt.feed()
                 # setup_mqtt is blocking (SSL handshake), but that's OK
                 # because we're in a background coroutine — heating runs
                 # independently
                 result = mh.setup_mqtt(wdt=wdt)
-                wdt.feed()
+                if wdt:
+                    wdt.feed()
 
                 if result:
                     mqtt_ready = True
@@ -108,22 +129,23 @@ async def mqtt_manager(wdt, retry_interval=30):
             print("MQTT error:", e)
             mqtt_ready = False
 
-        # Retry interval (but yield control in small chunks for WDT)
+        # Retry interval (yield control in small chunks for WDT)
         if not mqtt_ready:
             for _ in range(retry_interval):
                 await asyncio.sleep(1)
-                wdt.feed()
+                if wdt:
+                    wdt.feed()
+                # Check if WiFi came back during retry wait
+                if wifi_connected and wlan.isconnected():
+                    break
         else:
-            # While connected, just check periodically for drops
-            await asyncio.sleep(5)
-            wdt.feed()
-
-            # Mark MQTT as not ready if WiFi is gone
-            if not wifi_connected:
-                mqtt_ready = False
+            await asyncio.sleep(1)
+            if wdt:
+                wdt.feed()
 
 
-async def mqtt_poller(wdt, interval=0.2):
+async def mqtt_poller(wdt=None, interval=0.2):
+    print ("check 3")
     """
     Coroutine: poll MQTT for incoming messages non-blockingly.
     Runs only when mqtt_ready is True.
@@ -157,4 +179,5 @@ async def mqtt_poller(wdt, interval=0.2):
                 pass
 
         await asyncio.sleep(interval)
-        wdt.feed()
+        if wdt:
+            wdt.feed()

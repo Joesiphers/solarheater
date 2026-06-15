@@ -5,9 +5,7 @@ import simple
 class MQTTClient(simple.MQTTClient):
     DELAY = 2
     DEBUG = False
-    # Maximum reconnect attempts before giving up
     MAX_RECONNECT_ATTEMPTS = 3
-    # Socket connect timeout in seconds for MQTT connections
     CONNECT_TIMEOUT = 5
 
     def delay(self, i):
@@ -22,13 +20,12 @@ class MQTTClient(simple.MQTTClient):
 
     def reconnect(self):
         """
-        Reconnect with a socket timeout so we never block forever.
-        Returns True on success, False after exhausting retries.
+        Fast-fail reconnect. Never blocks for more than CONNECT_TIMEOUT.
+        Returns True on success, False on failure.
         """
         i = 0
         while i < self.MAX_RECONNECT_ATTEMPTS:
             try:
-                # Use a 5-second timeout for TCP connect + TLS handshake
                 super().connect(False, timeout=self.CONNECT_TIMEOUT)
                 return True
             except OSError as e:
@@ -39,12 +36,15 @@ class MQTTClient(simple.MQTTClient):
         return False
 
     def publish(self, topic, msg, retain=False, qos=0):
+        """
+        Publish WITHOUT automatic reconnect loop.
+        If it fails, it raises immediately so the caller can handle it.
+        No blocking retry loops that could trigger SDK watchdog.
+        """
         try:
             return super().publish(topic, msg, retain, qos)
         except OSError as e:
             self.log(False, e)
-            if self.reconnect():
-                return super().publish(topic, msg, retain, qos)
             raise
 
     def wait_msg(self):
@@ -52,8 +52,6 @@ class MQTTClient(simple.MQTTClient):
             return super().wait_msg()
         except OSError as e:
             self.log(False, e)
-            if self.reconnect():
-                return super().wait_msg()
             raise
 
     def check_msg(self, attempts=2):

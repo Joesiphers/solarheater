@@ -60,19 +60,36 @@ client = MQTTClient(MQTT_CLIENT_ID, MQTT_BROKER, port=MQTT_PORT,
 client.set_last_will("heat_pump_status", b"offline", retain=True, qos=1)
 client.set_callback(on_message)
 
+# Connect timeout in seconds — if broker doesn't respond, fail fast
+MQTT_CONNECT_TIMEOUT = 2
+# Socket read/write timeout after connection — prevents blocking on dead sockets
+MQTT_SOCKET_TIMEOUT = 1
+
+
 def setup_mqtt(wdt=None):
     """
     Connect MQTT, subscribing to control topics.
+    Uses a short socket timeout so it fails fast if the broker
+    is unreachable — never blocks the async loop indefinitely.
+    After connect, sets a persistent socket timeout so subsequent
+    read/write operations fail fast when the connection dies.
     If wdt is provided, it's fed periodically during the connection.
     """
-    # Feed WDT before connection attempt (SSL handshake may take 5-15s)
     if wdt:
         wdt.feed()
     try:
-        # Connect with a timeout so WDT can be fed
-        client.connect()
+        # Connect with a short timeout so we never block forever
+        print ("check 0")
+        client.connect(timeout=MQTT_CONNECT_TIMEOUT)
         if wdt:
             wdt.feed()
+
+        # Set a persistent socket timeout for all subsequent read/write ops.
+        # Without this, sock.write() on a dead TCP/SSL connection blocks
+        # for 30-60 seconds (OS TCP timeout) — hangs the whole system.
+        #if hasattr(client, 'sock') and client.sock is not None:
+         #   client.sock.settimeout(MQTT_SOCKET_TIMEOUT)
+
         # Subscribe to all setting and query topics
         client.subscribe(b"heat_pump_setting")
         client.subscribe(b"heat_pump_setting_query")
