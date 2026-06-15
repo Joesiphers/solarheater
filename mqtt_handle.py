@@ -22,7 +22,7 @@ def on_message(topic, msg):
             #client.publish(b"heat_pump_setting_status", json.dumps(state))
 
         elif topic == b"heat_pump_setting_query":
-            print ("query")
+            #print ("query")
             now = time.localtime(time.time())
             minutes =""
             if (now[4])<10 :

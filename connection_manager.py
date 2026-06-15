@@ -16,6 +16,7 @@ Usage:
 import uasyncio as asyncio
 import network, time, machine
 import mqtt_handle as mh
+from set_local_time import get_local_time
 from config import WIFI_SSID, WIFI_PASSWORD
 
 # ============================================================
@@ -28,7 +29,7 @@ wlan = network.WLAN(network.STA_IF)
 
 
 async def wifi_manager(wdt=None, check_interval=3):
-    print ("check 1")
+    #print ("check 1")
     """
     Coroutine: monitor WiFi and reconnect when lost.
     Feeds WDT every check_interval seconds.
@@ -44,6 +45,10 @@ async def wifi_manager(wdt=None, check_interval=3):
         try:
             if wlan.isconnected():
                 wifi_connected = True
+                try:
+                    get_local_time()
+                except Exception as e:
+                    print("Error getting local time:", e)
             else:
                 wifi_connected = False
                 print("WiFi: Connecting to", WIFI_SSID)
@@ -52,6 +57,10 @@ async def wifi_manager(wdt=None, check_interval=3):
                 # Non-blocking wait: check status periodically
                 for _ in range(10):  # ~10 seconds max
                     if wlan.isconnected():
+                        try:
+                            get_local_time()
+                        except Exception as e:
+                                print("Error getting local time:", e)
                         break
                     await asyncio.sleep(1)
                     if wdt:
@@ -145,7 +154,7 @@ async def mqtt_manager(wdt=None, retry_interval=30):
 
 
 async def mqtt_poller(wdt=None, interval=0.2):
-    print ("check 3")
+    #print ("check 3")
     """
     Coroutine: poll MQTT for incoming messages non-blockingly.
     Runs only when mqtt_ready is True.

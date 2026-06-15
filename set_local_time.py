@@ -16,7 +16,7 @@ def get_local_time():
         ntptime.settime()
         utc_now = time.time()
         offset = DST_OFFSET if is_australian_dst(time.localtime(utc_now + STD_OFFSET*3600)) else STD_OFFSET
-        print("offset", offset, )
+        #print("offset", offset, )
         rtc = RTC()
         local_tm = time.localtime(utc_now + offset * 3600)
         rtc.datetime((local_tm[0], local_tm[1], local_tm[2], local_tm[6], local_tm[3], local_tm[4], local_tm[5], 0))

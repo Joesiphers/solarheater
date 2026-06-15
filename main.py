@@ -81,7 +81,7 @@ async def heating_control():
 
 
 async def publish_status():
-    print ("check 4")
+    
     """
     Coroutine: every 3 seconds, logs status to serial (always) and
     publishes via MQTT (if connected). When WiFi/MQTT is down, the
