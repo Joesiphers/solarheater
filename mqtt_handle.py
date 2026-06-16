@@ -19,7 +19,7 @@ def on_message(topic, msg):
             if "stop_temperature" in data: 
                 state["stop_temperature"] = data["stop_temperature"]
             print ("after update",state)
-            #client.publish(b"heat_pump_setting_status", json.dumps(state))
+            client.publish(b"heat_pump_setting_status", json.dumps(state))
 
         elif topic == b"heat_pump_setting_query":
             #print ("query")
@@ -32,7 +32,7 @@ def on_message(topic, msg):
             reply = {
                 "machine_time": str(now[3]) + ":" + minutes,
                 "heating_time": state["heating_time"],
-                "stop_tempreture": state["stop_temperature"],
+                "stop_temperature": state["stop_temperature"],
                 "heating": state["heating"]
             }
             print ("query reply", reply)

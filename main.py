@@ -111,6 +111,7 @@ async def publish_status():
                         "manual_heating": state["manual_heating"],
                         "machine_time": machine_time,
                         "signal": rssi,
+                        "stop_temperature": state["stop_temperature"]
                     })
                     mh.client.publish(TOPIC_HEAT_PUMP_STATUS.encode(), msg)
                     print("published:", msg)
