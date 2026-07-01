@@ -1,24 +1,30 @@
 topics dictionary
-  topic : "heat_pump_status"
-    msg example: '{
-    "current_temprature":50,
-    "machine_time":"11:50",
-    "manual_heating": "off",
-    "heating":true
-    }'
- topic :  "heat_pump_setting"
+  topic : "solar_heater_status"
+ {"heating": false, 
+ "manual_heating": false, 
+ "machine_time": " 2026-06-29 15:49:57", 
+ "signal": -75, 
+ "current_temperature": 150.9509, 
+ "stop_temperature": 62, 
+
+ "relay": 0}
+
+ 
+ topic :  "solar_heater_setting"
    msg example: '{
     "heating":true,
     "heating_time":"11:00-15:00, 20:00-20:30",
     "stop_tempreture":"45"
     "manual_heating": "on",
     }
-   topic : "heat_pump_setting_query"
+   topic : "solar_heater_query"
     msg example:'["heating_time",
     "stop_tempreture"
     ]'
-   topic :  "heat_pump_setting_status"
+   topic :  "solar_heater_status"
    msg example: '{
     "heating_time":"11:30_14:50",
     "stop_tempreture":50,
     }'
+
+"solar_heater_ota":"start" or "stop"

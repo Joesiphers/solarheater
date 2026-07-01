@@ -48,7 +48,7 @@ ADC_PINS   = {"A0"}                # ADC is on TOUT / ADC(0)
 # --- Project pin assignments (CHANGE THESE to match YOUR wiring) ---
 # These are the pins currently used by this project. If you
 # re-wire, only change them here and the rest of the code adapts.
-RELAY_PIN = PIN_D1
+RELAY_PIN = PIN_D2
 LED_PIN = PIN_D4 #   → GPIO 2   (onboard led control)
 
 DS18B20_PIN   = PIN_D2   # D2  → GPIO4   (DS18B20 data, 4.7k pull-up to 3V3)

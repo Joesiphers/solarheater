@@ -100,7 +100,7 @@ async def mqtt_manager(wdt=None, retry_interval=30):
         try:
             # Wait for WiFi first
             while not wifi_connected:
-                await asyncio.sleep(1)
+                await asyncio.sleep(0.5)
                 if wdt:
                     wdt.feed()
 

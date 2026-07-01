@@ -6,14 +6,25 @@ import mqtt_handle as mh
 import connection_manager as cm
 from timer import is_time_to_heat
 from set_local_time import show_time
-from config import TOPIC_HEAT_PUMP_STATUS, MANUAL_HEATING_TIME
+from config import TOPIC_SOLAR_HEATER_STATUS, MANUAL_HEATING_TIME
 from pin_map import RELAY_PIN,  LED_PIN
 
 # === Hardware setup ===
-relay = machine.Pin(RELAY_PIN, machine.Pin.OUT, value=0)
+relay = machine.Pin(4, machine.Pin.OUT, value=0)# Pin4=D2 PIN_D0 = 16
+"""
+# D0  → GPIO16  No PWM, no I2C, no interrupt; can wake from deep-sleep
+PIN_D1 = 5    # D1  → GPIO5   I2C SCL; PWM OK; most common "default" pin
+PIN_D2 = 4    # D2  → GPIO4   I2C SDA; PWM OK
+PIN_D3 = 0    # D3  → GPIO0   Boot mode pin (must be HIGH to boot); has 10k pull-up
+PIN_D4 = 2    # D4  → GPIO2   Onboard BLUE LED; must be floating/HIGH at boot; has 10k pull-up
+PIN_D5 = 14   # D5  → GPIO14  HSPI CLK; PWM OK
+PIN_D6 = 12   # D6  → GPIO12  HSPI MISO; PWM OK; **do not pull LOW at boot**
+PIN_D7 = 13   # D7  → GPIO13  HSPI MOSI; PWM OK
+PIN_D8 = 15   # D8  → GPIO15  Has 10k pull-down to GND; must be LOW at boot
+"""
 led = machine.Pin(LED_PIN, machine.Pin.OUT, value=0)
 rssi = 0
-led.value(1)
+led.value(0)
 
 stop_temp = state["stop_temperature"]
 
@@ -46,28 +57,28 @@ async def heating_control():
             if current_temp < stop_temp:
                 if is_time_to_heat():
                     relay.value(1)
-                    led.value(0)
+                    #led.value(0)
                     state["heating"] = True
                 elif state["manual_heating"] == True:
                     time_left = MANUAL_HEATING_TIME -(time.time() - state["manual_heating_time"])
                     if time_left > 0:
                         relay.value(1)
-                        led.value(0)
+                       # led.value(0)
                         state["heating"] = True
                     else:
                         relay.value(0)
-                        led.value(1)
+                       # led.value(1)
                         state["manual_heating_time"] = 0
                         state["manual_heating"] = False
                         state["heating"] = False
                         print("manual heating timeout, stop")
                 else:
                     relay.value(0)
-                    led.value(1)
+                    #led.value(1)
                     state["heating"] = False
             else:
                 relay.value(0)
-                led.value(1)
+                #led.value(1)
                 state["heating"] = False
 
         except Exception as e:
@@ -91,10 +102,13 @@ async def publish_status():
 
     while True:
         try:
-            if (time.time() - last_pub) >= 60: 
+            if (time.time() - last_pub) >= 180: 
                 machine_time = show_time()
                 temp = ntc.get_temp() or 0
                 relay_state = relay.value()
+                #state ["relay"] = relay_state
+                #state ["temp"] = temp
+                #state ["rssi"] = rssi
                 last_pub = time.time()
 
                 # Build common status message
@@ -113,7 +127,7 @@ async def publish_status():
                         "signal": rssi,
                         "stop_temperature": state["stop_temperature"]
                     })
-                    mh.client.publish(TOPIC_HEAT_PUMP_STATUS.encode(), msg)
+                    mh.client.publish(TOPIC_SOLAR_HEATER_STATUS.encode(), msg)
                     print("published:", msg)
                 else:
                     # WiFi/MQTT down — log to serial instead
@@ -141,7 +155,7 @@ async def main():
     Main entry point: start all coroutines and run forever.
     """
     print("Starting async solar heater controller...")
-
+    led.value(0)
     # Create all independent tasks
     loop = asyncio.get_event_loop()
     loop.create_task(cm.wifi_manager())#wdt))
@@ -152,7 +166,7 @@ async def main():
 
     # Run forever
     while True:
-        await asyncio.sleep(10)
+        await asyncio.sleep(1)
         #wdt.feed()
 
 
@@ -166,7 +180,7 @@ except Exception as e:
     # Emergency fallback: basic blocking loop so WDT doesn't reset
     print("Emergency fallback mode — basic heating only")
     while True:
-        temp = ntc.get_temp() or 0
+        temp = ntc.get_temp() or 90
         if temp < state["stop_temperature"]:
             relay.value(1)
         else:

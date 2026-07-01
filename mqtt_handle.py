@@ -8,7 +8,28 @@ def on_message(topic, msg):
     try:
         data = json.loads(msg)
         # ___ SOLAR HEATER ___
-        if topic == b"heat_pump_setting":
+        if topic == b"solar_heater_reset":
+            print ("reset message received:", data  )
+            if "reset" in data and data["reset"] == "reset":
+                print("Reset requested. Resetting device...")
+                machine.reset()
+        #
+        """
+        if topic == b"solar_heater_ota":
+            print ("OTA message received:", data  )
+            if "ota" in data and data["ota"] == "start":
+                print("OTA update requested. Starting WebREPL...")
+                # Start WebREPL to allow OTA update via browser
+                import webrepl_setup
+                webrepl_setup.start()
+                client.publish(b"solar_heater_status", b"OTA update started. Connect to WebREPL to upload new firmware.")   
+            elif "ota" in data and data["ota"] == "stop":
+                print("OTA update completed. Stopping WebREPL...")
+                # Stop WebREPL after OTA update is done
+                import webrepl_setup
+                webrepl_setup.stop()
+            """
+        if topic == b"solar_heater_setting":
             print ("before update",state)
             if "heating" in data: state["heating"] = data["heating"]
             if "manual_heating" in data:
@@ -19,9 +40,9 @@ def on_message(topic, msg):
             if "stop_temperature" in data: 
                 state["stop_temperature"] = data["stop_temperature"]
             print ("after update",state)
-            client.publish(b"heat_pump_setting_status", json.dumps(state))
+            client.publish(b"solar_heater_setting_status", json.dumps(state))
 
-        elif topic == b"heat_pump_setting_query":
+        elif topic == b"solar_heater_query":
             #print ("query")
             now = time.localtime(time.time())
             minutes =""
@@ -30,13 +51,18 @@ def on_message(topic, msg):
             else : minutes = str(now[4])
             print ((minutes))
             reply = {
+                "reply":"reply query",
                 "machine_time": str(now[3]) + ":" + minutes,
                 "heating_time": state["heating_time"],
-                "stop_temperature": state["stop_temperature"],
-                "heating": state["heating"]
+                "heating": state["heating"],
+                #"rssi" : state ["rssi"],
+                "manual_heating": state["manual_heating"],
+                #"signal": state["rssi"],
+                #"current_temperature":  state["temp"],
+                "stop_temperature": state["stop_temperature"]
             }
             print ("query reply", reply)
-            client.publish(b"heat_pump_setting_status", json.dumps(reply))
+            client.publish(b"solar_heater_status", json.dumps(reply))
     except Exception as e:
         print("MQTT Error:", e)
 
@@ -57,7 +83,7 @@ client = MQTTClient(MQTT_CLIENT_ID, MQTT_BROKER, port=MQTT_PORT,
                     user=MQTT_USER, password=MQTT_PASSWORD,
                     keepalive=60, ssl=True, ssl_params=ssl_params)
 
-client.set_last_will("heat_pump_status", b"offline", retain=True, qos=1)
+client.set_last_will("solar_heater_status", b"offline", retain=True, qos=1)
 client.set_callback(on_message)
 
 # Connect timeout in seconds — if broker doesn't respond, fail fast
@@ -91,8 +117,9 @@ def setup_mqtt(wdt=None):
          #   client.sock.settimeout(MQTT_SOCKET_TIMEOUT)
 
         # Subscribe to all setting and query topics
-        client.subscribe(b"heat_pump_setting")
-        client.subscribe(b"heat_pump_setting_query")
+        client.subscribe(b"solar_heater_setting")
+        client.subscribe(b"solar_heater_query")
+        #client.subscribe(b"solar_heater_ota")
         print("MQTT Services Active")
         return True
     except Exception as e:
