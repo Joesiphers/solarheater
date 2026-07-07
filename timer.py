@@ -1,5 +1,5 @@
 import time#  machine
-from states import state
+from config import state
 
 # Setup Pin 5 (Relay)
 #relay = machine.Pin(5, machine.Pin.OUT, value=0)

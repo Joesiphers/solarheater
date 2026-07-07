@@ -20,10 +20,10 @@ def get_local_time():
         rtc = RTC()
         local_tm = time.localtime(utc_now + offset * 3600)
         rtc.datetime((local_tm[0], local_tm[1], local_tm[2], local_tm[6], local_tm[3], local_tm[4], local_tm[5], 0))
-        
+        return True
         #return time.localtime(utc_now + offset * 3600)
     except:
-        return (0,0,0,0,0,0,0,0) # Return dummy if time not set
+        return False # Return dummy if time not set
 
 # get_local_time()
 # 4. Convert seconds back to a date-time tuple

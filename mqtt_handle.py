@@ -1,9 +1,9 @@
 import ujson as json, ssl, gc, time, machine
 from robust import MQTTClient
-from states import state
+import gc
+from config import state
 from config import (MQTT_BROKER, MQTT_PORT, MQTT_CLIENT_ID,
                     MQTT_USER, MQTT_PASSWORD, MQTT_TOKEN)
-# WDT is passed in by main.py during setup_mqtt() calls
 def on_message(topic, msg):
     try:
         data = json.loads(msg)
@@ -92,23 +92,20 @@ MQTT_CONNECT_TIMEOUT = 2
 MQTT_SOCKET_TIMEOUT = 1
 
 
-def setup_mqtt(wdt=None):
+def setup_mqtt():
     """
     Connect MQTT, subscribing to control topics.
     Uses a short socket timeout so it fails fast if the broker
     is unreachable — never blocks the async loop indefinitely.
     After connect, sets a persistent socket timeout so subsequent
     read/write operations fail fast when the connection dies.
-    If wdt is provided, it's fed periodically during the connection.
     """
-    if wdt:
-        wdt.feed()
+
     try:
         # Connect with a short timeout so we never block forever
-        print ("check 0")
+        print ("check setup_mqtt")
+        gc.collect()
         client.connect(timeout=MQTT_CONNECT_TIMEOUT)
-        if wdt:
-            wdt.feed()
 
         # Set a persistent socket timeout for all subsequent read/write ops.
         # Without this, sock.write() on a dead TCP/SSL connection blocks
@@ -119,7 +116,6 @@ def setup_mqtt(wdt=None):
         # Subscribe to all setting and query topics
         client.subscribe(b"solar_heater_setting")
         client.subscribe(b"solar_heater_query")
-        #client.subscribe(b"solar_heater_ota")
         print("MQTT Services Active")
         return True
     except Exception as e:
