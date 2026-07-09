@@ -7,6 +7,8 @@ from config import (MQTT_BROKER, MQTT_PORT, MQTT_CLIENT_ID,
 def on_message(topic, msg):
     try:
         data = json.loads(msg)
+        if data:
+            client.publish(b"solar_heater_status", json.dumps({"received": data}).encode())
         # ___ SOLAR HEATER ___
         if topic == b"solar_heater_reset":
             print ("reset message received:", data  )
@@ -31,16 +33,22 @@ def on_message(topic, msg):
             """
         if topic == b"solar_heater_setting":
             print ("before update",state)
-            if "heating" in data: state["heating"] = data["heating"]
+            
+            if "shutdown_heating" in data: 
+                state["shutdown_heating"] = data["shutdown_heating"]
             if "manual_heating" in data:
                 state["manual_heating"] = data["manual_heating"]
-                state["manual_heating_time"]=time.time()
+                if data["manual_heating"]:
+                    state["manual_heating_time"] = time.time()
+                else:
+                    state["manual_heating_time"] = 0    
+                
             if "heating_time" in data: 
                 state["heating_time"] = data["heating_time"]
             if "stop_temperature" in data: 
                 state["stop_temperature"] = data["stop_temperature"]
             print ("after update",state)
-            client.publish(b"solar_heater_setting_status", json.dumps(state))
+            client.publish(b"solar_heater_status", json.dumps(state))
 
         elif topic == b"solar_heater_query":
             #print ("query")
@@ -81,7 +89,7 @@ ssl_params = {
 
 client = MQTTClient(MQTT_CLIENT_ID, MQTT_BROKER, port=MQTT_PORT,
                     user=MQTT_USER, password=MQTT_PASSWORD,
-                    keepalive=60, ssl=True, ssl_params=ssl_params)
+                    keepalive=120, ssl=True, ssl_params=ssl_params)
 
 client.set_last_will("solar_heater_status", b"offline", retain=True, qos=1)
 client.set_callback(on_message)

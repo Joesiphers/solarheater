@@ -57,7 +57,7 @@ async def heating_control():
 
             # === Heating decision ===
             if current_temp < stop_temp:
-                if is_time_to_heat():
+                if is_time_to_heat() and not state["shutdown_heating"]:
                     relay.value(1)
                     #led.value(0)
                     state["heating"] = True
@@ -103,7 +103,7 @@ async def publish_status():
         
         try:
             gc.collect()
-            if (time.time() - last_pub) >= 120: 
+            if (time.time() - last_pub) >= 120:
                 machine_time = show_time()
                 temp = ntc.get_temp() or 0
                 relay_state = relay.value()

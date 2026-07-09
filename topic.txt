@@ -14,8 +14,9 @@ topics dictionary
    msg example: '{
     "heating":true,
     "heating_time":"11:00-15:00, 20:00-20:30",
-    "stop_tempreture":"45"
-    "manual_heating": "on",
+    "stop_tempreture":"45",
+    "manual_heating": true,
+    "shutdown_heating":true
     }
    topic : "solar_heater_query"
     msg example:'["heating_time",

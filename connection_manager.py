@@ -36,7 +36,7 @@ last_known_day = -1
 
 # Time window for WiFi/MQTT activity
 ACTIVE_START_HOUR = 9   # 9:00 AM
-ACTIVE_END_HOUR   = 14  # 9:00 PM (21:00)
+ACTIVE_END_HOUR   = 21  # 9:00 PM (21:00)
 
 
 def _is_active_hours():
@@ -63,7 +63,7 @@ async def wifi_manager():
             # --- Outside active hours: disconnect WiFi and sleep ---
             if not _is_active_hours():
                 if wlan.isconnected():
-                    print("WiFi: Outside active hours, disconnecting")
+                    print("WiFi: Outside active hours, disconnecting", time_set_this_boot , synced_today, _is_active_hours())
                     wlan.disconnect()
                     wifi_connected = False
                     # Also reset daily sync so NTP re-syncs tomorrow
@@ -189,7 +189,7 @@ async def mqtt_manager(retry_interval=30):
         await asyncio.sleep(1)
 
 
-async def mqtt_poller(interval=1):
+async def mqtt_poller(interval=0.5):
     """
     Coroutine: poll MQTT for incoming messages non-blockingly.
     Runs only when mqtt_ready is True and within active hours.
