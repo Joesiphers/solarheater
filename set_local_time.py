@@ -13,6 +13,7 @@ def is_australian_dst(t):
 def get_local_time():
     
     try:
+        ntptime.host = "au.pool.ntp.org"
         ntptime.settime()
         utc_now = time.time()
         offset = DST_OFFSET if is_australian_dst(time.localtime(utc_now + STD_OFFSET*3600)) else STD_OFFSET

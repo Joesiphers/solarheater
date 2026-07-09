@@ -49,7 +49,7 @@ async def heating_control():
             # Read temperature (safe — returns 0 on failure)
             current_temp = ntc.get_temp()
             if current_temp is None:
-                current_temp = 0
+                current_temp = 100
 
             # Get RSSI for status publishing
             if cm.wlan.isconnected():

@@ -61,7 +61,7 @@ async def wifi_manager():
     while True:
         try:
             # --- Outside active hours: disconnect WiFi and sleep ---
-            if not _is_active_hours():
+            if not _is_active_hours() and synced_today:
                 if wlan.isconnected():
                     print("WiFi: Outside active hours, disconnecting", time_set_this_boot , synced_today, _is_active_hours())
                     wlan.disconnect()
