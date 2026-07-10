@@ -150,6 +150,29 @@ async def publish_status():
         await asyncio.sleep(1)
 
 
+async def sync_time_during_active_hours():
+    """
+    During active heating hours, sync local time via NTP every hour.
+    This ensures the RTC stays accurate for heating schedule decisions.
+    """
+    while True:
+        try:
+            if is_time_to_heat():
+                print("Active hours — syncing time via NTP...")
+                if get_local_time():
+                    print("Time sync successful")
+                else:
+                    print("Time sync failed")
+                # Wait 1 hour (3600s) before next sync during active hours
+                await asyncio.sleep(3600)
+            else:
+                # Not in active hours — check again every 60 seconds
+                await asyncio.sleep(60)
+        except Exception as e:
+            print("Time sync error:", e)
+            await asyncio.sleep(300)
+
+
 async def main():
     """
     Main entry point: start all coroutines and run forever.
@@ -163,6 +186,7 @@ async def main():
     loop.create_task(cm.mqtt_poller())
     loop.create_task(heating_control())
     loop.create_task(publish_status())
+    loop.create_task(sync_time_during_active_hours())
 
     # Run forever
     while True:
