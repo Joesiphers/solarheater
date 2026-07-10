@@ -149,7 +149,7 @@ async def publish_status():
 
         await asyncio.sleep(1)
 
-
+synced_time = False
 async def sync_time_during_active_hours():
     """
     During active heating hours, sync local time via NTP every hour.
@@ -157,19 +157,23 @@ async def sync_time_during_active_hours():
     """
     while True:
         try:
-            if is_time_to_heat():
+            if cm._is_active_hours():
                 print("Active hours — syncing time via NTP...")
                 if get_local_time():
-                    print("Time sync successful")
+                    print("Time sync successful",time.localtime() )
+                    synced_time = True
+                    await asyncio.sleep(2000)
+                     # Wait 1 hour (3600s) before next sync during active hours
                 else:
-                    print("Time sync failed")
-                # Wait 1 hour (3600s) before next sync during active hours
-                await asyncio.sleep(3600)
+                    print("Time sync failed", time.localtime()  )
+                    await asyncio.sleep(10)
+               
+                
             else:
                 # Not in active hours — check again every 60 seconds
                 await asyncio.sleep(60)
         except Exception as e:
-            print("Time sync error:", e)
+            print("Time sync error:", time.localtime(), e)
             await asyncio.sleep(300)
 
 
