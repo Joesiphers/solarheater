@@ -37,6 +37,7 @@ def on_message(topic, msg):
                 "heating_time": state["heating_time"],
                 "heating": state["heating"],
                 "manual_heating": state["manual_heating"],
+                "current_temp": state["current_temp"],
                 "stop_temperature": state["stop_temperature"]
             }
             print("query reply", reply)
@@ -57,7 +58,7 @@ ssl_params = {
 
 client = MQTTClient(MQTT_CLIENT_ID, MQTT_BROKER, port=MQTT_PORT,
                     user=MQTT_USER, password=MQTT_PASSWORD,
-                    keepalive=120, ssl=True, ssl_params=ssl_params)
+                    keepalive=150, ssl=True, ssl_params=ssl_params)
 
 client.set_last_will("solar_heater_status", b"offline", retain=True, qos=1)
 client.set_callback(on_message)
@@ -79,7 +80,7 @@ def setup_mqtt():
 
     try:
         # Connect with a short timeout so we never block forever
-        print("check setup_mqtt")
+        print("setup_mqtt")
         gc.collect()
         client.connect(timeout=MQTT_CONNECT_TIMEOUT)
 

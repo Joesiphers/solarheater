@@ -24,14 +24,19 @@ PIN_D8 = 15   # D8  → GPIO15  Has 10k pull-down to GND; must be LOW at boot
 """
 led = machine.Pin(2, machine.Pin.OUT, value=0)
 rssi = 0
-led.value(0)
-
+def blink_led(times=1, duration=0.2):
+    for _ in range(times):
+        led.value(1)
+        time.sleep(duration)
+        led.value(0)
+        time.sleep(duration)
 stop_temp = state["stop_temperature"]
+
 #wlan = network.WLAN(network.STA_IF)
 #wlan.active(True)
 #wlan.ifconfig(WIFI_CONFIG)  # Trigger connection attempt
 #wlan.connect(WIFI_SSID, WIFI_PASSWORD)
-sleepuntil = 9
+
 
 # === Watchdog ===
 # Generous timeout — WiFi/MQTT reconnect attempts shouldn't trigger reset
@@ -47,16 +52,17 @@ async def heating_control():
     while True:
         try:
             # Read temperature (safe — returns 0 on failure)
-            current_temp = ntc.get_temp()
-            if current_temp is None:
-                current_temp = 100
+            state["current_temp"] = ntc.get_temp()
+            if state["current_temp"]  is None:
+                state["current_temp"]  = 100
 
             # Get RSSI for status publishing
             if cm.wlan.isconnected():
                 rssi = cm.wlan.status('rssi')
+                blink_led(1)
 
             # === Heating decision ===
-            if current_temp < stop_temp:
+            if state["current_temp"]  < stop_temp:
                 if is_time_to_heat() and not state["shutdown_heating"]:
                     relay.value(1)
                     #led.value(0)
@@ -103,25 +109,17 @@ async def publish_status():
         
         try:
             gc.collect()
-            if (time.time() - last_pub) >= 120:
+            if  cm._is_active_hours() and (time.time() - last_pub) >= 120:
                 machine_time = show_time()
-                temp = ntc.get_temp() or 0
+                
                 relay_state = relay.value()
-                #state ["relay"] = relay_state
-                #state ["temp"] = temp
-                #state ["rssi"] = rssi
-                last_pub = time.time()
-
-                # Build common status message
-                status_msg = "temp=%.1f relay=%d time=%s" % (
-                    temp, relay_state, machine_time.strip())
-
                 if cm.mqtt_ready and cm.wlan.isconnected() and \
                    hasattr(mh.client, 'sock') and mh.client.sock is not None:
                     # Publish via MQTT
+
                     msg = ujson.dumps({
                         "relay": relay_state,
-                        "current_temperature": temp,
+                        "current_temperature": state["current_temp"] ,
                         "heating": state["heating"],
                         "manual_heating": state["manual_heating"],
                         "machine_time": machine_time,
@@ -130,43 +128,46 @@ async def publish_status():
                     })
                     mh.client.publish(TOPIC_SOLAR_HEATER_STATUS.encode(), msg)
                     print("published:", msg)
+                    last_pub = time.time()
+                elif last_pub!=0 and (time.time() - last_pub) >= 600:
+                    machine.reset()
                 else:
                     # WiFi/MQTT down — log to serial instead
-                    print("offline:", status_msg)
+                    print("offline:")
                     cm.mqtt_ready = False
 
         except Exception as e:
             # publish() threw an error (e.g. dead WiFi socket) —
             # log offline status and reset MQTT so we don't keep
             # hammering the dead connection
-            machine_time = show_time()
-            temp = ntc.get_temp() or 0
-            relay_state = relay.value()
-            status_msg = "temp=%.1f relay=%d time=%s" % (
-                temp, relay_state, machine_time.strip())
-            print("offline:", status_msg, "(error: %s)" % e)
+
+
+
+            print("offline:",  e)
             cm.mqtt_ready = False
 
         await asyncio.sleep(1)
 
-synced_time = False
+synced_time = 0
 async def sync_time_during_active_hours():
     """
-    During active heating hours, sync local time via NTP every hour.
+    During active heating hours, sync local time via NTP every 2 hour.
     This ensures the RTC stays accurate for heating schedule decisions.
     """
     while True:
         try:
+            if synced_time >= 36:
+                machine.reset()  # Reset after 36 successful syncs (72 hours) to avoid drift
             if cm._is_active_hours():
                 print("Active hours — syncing time via NTP...")
                 if get_local_time():
                     print("Time sync successful",time.localtime() )
-                    synced_time = True
-                    await asyncio.sleep(2000)
-                     # Wait 1 hour (3600s) before next sync during active hours
+                    synced_time +=1
+                    await asyncio.sleep(1200)
+                     # Wait 2 hours (1200s) before next sync during active hours
                 else:
                     print("Time sync failed", time.localtime()  )
-                    await asyncio.sleep(10)
+                    await asyncio.sleep(5)
                
                 
             else:

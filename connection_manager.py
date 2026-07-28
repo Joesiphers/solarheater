@@ -1,8 +1,8 @@
 import uasyncio as asyncio
 import network, time
 import mqtt_handle as mh
-from config import WIFI_SSID, WIFI_PASSWORD, WIFI_CONFIG
-
+from config import WIFI_SSID, WIFI_PASSWORD, WIFI_CONFIG, ACTIVE_START_HOUR ,ACTIVE_END_HOUR
+from set_local_time import get_local_time
 # ============================================================
 # Globals shared between coroutines
 # ============================================================
@@ -11,23 +11,21 @@ mqtt_ready = False
 wlan = network.WLAN(network.STA_IF)
 #wlan.ifconfig(WIFI_CONFIG)
 
-# Time window for WiFi/MQTT activity
-ACTIVE_START_HOUR = 9
-ACTIVE_END_HOUR   = 21
+
 
 
 def _is_active_hours():
     now = time.localtime()
     return ACTIVE_START_HOUR <= now[3] < ACTIVE_END_HOUR
 
-
+firstboot = True
 async def wifi_manager():
     """
     Coroutine: monitor WiFi and reconnect when lost, but only during
     active hours (9:00-21:00). Outside that window, WiFi is disconnected.
     NTP time sync is handled by sync_time_during_active_hours() in main.py.
     """
-    global wifi_connected
+    global wifi_connected,firstboot
 
     wlan.active(True)
     if not wlan.isconnected():
@@ -35,7 +33,7 @@ async def wifi_manager():
 
     while True:
         try:
-            if not _is_active_hours():
+            if not firstboot and not _is_active_hours():
                 if wlan.isconnected():
                     print("WiFi: Outside active hours, disconnecting")
                     wlan.disconnect()
@@ -49,9 +47,19 @@ async def wifi_manager():
                 wifi_connected = False
                 print("WiFi: Connecting to", WIFI_SSID)
                 wlan.connect(WIFI_SSID, WIFI_PASSWORD)
-
+                await asyncio.sleep(2)
                 for _ in range(10):
+                    synced=False
                     if wlan.isconnected():
+                        print ("check synced time")
+                        for _ in range(10):
+                            synced=get_local_time()
+                            print ("await for time sync",synced )
+                            if synced:
+                                print("Time sync at boot", time.localtime())
+                                firstboot = False
+                                break
+                    if synced==True:
                         break
                     await asyncio.sleep(1)
 
