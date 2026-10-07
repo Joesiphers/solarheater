@@ -1,12 +1,12 @@
 import uasyncio as asyncio
 import machine, time, ujson, network
-from config import state, WIFI_CONFIG, WIFI_SSID, WIFI_PASSWORD
+from config import state, WIFI_SSID, WIFI_PASSWORD
 import ntc, gc
 import mqtt_handle as mh
 import connection_manager as cm
 from timer import is_time_to_heat
 from set_local_time import get_local_time, show_time
-from config import TOPIC_SOLAR_HEATER_STATUS, MANUAL_HEATING_TIME
+from config import TOPIC_SOLAR_HEATER_STATUS, MANUAL_HEATING_TIME, SHUTDOWN_HEATING_TIME
 #from pin_map import RELAY_PIN,  LED_PIN
 
 # === Hardware setup ===
@@ -24,23 +24,13 @@ PIN_D8 = 15   # D8  → GPIO15  Has 10k pull-down to GND; must be LOW at boot
 """
 led = machine.Pin(2, machine.Pin.OUT, value=0)
 rssi = 0
-def blink_led(times=1, duration=0.2):
+async def blink_led(times=1, duration=0.2):
     for _ in range(times):
         led.value(1)
-        time.sleep(duration)
+        await asyncio.sleep(duration)
         led.value(0)
-        time.sleep(duration)
+        await asyncio.sleep(duration)
 stop_temp = state["stop_temperature"]
-
-#wlan = network.WLAN(network.STA_IF)
-#wlan.active(True)
-#wlan.ifconfig(WIFI_CONFIG)  # Trigger connection attempt
-#wlan.connect(WIFI_SSID, WIFI_PASSWORD)
-
-
-# === Watchdog ===
-# Generous timeout — WiFi/MQTT reconnect attempts shouldn't trigger reset
-
 
 async def heating_control():
     """
@@ -59,8 +49,13 @@ async def heating_control():
             # Get RSSI for status publishing
             if cm.wlan.isconnected():
                 rssi = cm.wlan.status('rssi')
-                blink_led(1)
-
+                await blink_led(1)
+            # check shutdown heating time
+            if state["shutdown_heating"]:
+                time_left = SHUTDOWN_HEATING_TIME - (time.time() - state["shutdown_time"])
+                if time_left <= 0:
+                    state["shutdown_heating"] = False
+                    state["shutdown_time"] = 0
             # === Heating decision ===
             if state["current_temp"]  < stop_temp:
                 if is_time_to_heat() and not state["shutdown_heating"]:
@@ -124,9 +119,10 @@ async def publish_status():
                         "manual_heating": state["manual_heating"],
                         "machine_time": machine_time,
                         "signal": rssi,
-                        "stop_temperature": state["stop_temperature"]
+                        "stop_temperature": state["stop_temperature"],
+                        "shutdown_heating": state["shutdown_heating"]
                     })
-                    mh.client.publish(TOPIC_SOLAR_HEATER_STATUS.encode(), msg)
+                    mh.client.publish(TOPIC_SOLAR_HEATER_STATUS.encode(), msg.encode())
                     print("published:", msg)
                     last_pub = time.time()
                 elif last_pub!=0 and (time.time() - last_pub) >= 600:
@@ -151,23 +147,24 @@ async def publish_status():
 synced_time = 0
 async def sync_time_during_active_hours():
     """
-    During active heating hours, sync local time via NTP every 2 hour.
+    During active heating hours, sync local time via NTP every hour.
     This ensures the RTC stays accurate for heating schedule decisions.
     """
+    global synced_time
     while True:
         try:
-            if synced_time >= 36:
-                machine.reset()  # Reset after 36 successful syncs (72 hours) to avoid drift
+            if synced_time >= 12:
+                machine.reset()  # Reset after 12 successful syncs (24 hours) to avoid drift
             if cm._is_active_hours():
                 print("Active hours — syncing time via NTP...")
                 if get_local_time():
                     print("Time sync successful",time.localtime() )
-                    synced_time +=1
+                    synced_time += 1
                     await asyncio.sleep(1200)
-                     # Wait 2 hours (1200s) before next sync during active hours
+                     # Wait 2 hour (1200s) before next sync during active hours
                 else:
                     print("Time sync failed", time.localtime()  )
-                    await asyncio.sleep(5)
+                    await asyncio.sleep(10)
                
                 
             else:

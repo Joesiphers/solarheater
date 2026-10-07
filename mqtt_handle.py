@@ -1,6 +1,6 @@
 import ujson as json, ssl, gc, time, machine
 from robust import MQTTClient
-from config import state,TOPIC_SOLAR_HEATER_STATUS 
+from config import state,TOPIC_SOLAR_HEATER_STATUS,SHUTDOWN_HEATING_TIME
 from config import (MQTT_BROKER, MQTT_PORT, MQTT_CLIENT_ID,
                     MQTT_USER, MQTT_PASSWORD,MQTT_TOKEN)
 
@@ -19,6 +19,7 @@ def on_message(topic, msg):
             print("before update", state)
             if "shutdown_heating" in data:
                 state["shutdown_heating"] = data["shutdown_heating"]
+                state["shutdown_time"] = time.time()
             if "manual_heating" in data:
                 state["manual_heating"] = data["manual_heating"]
                 state["manual_heating_time"] = time.time() if data["manual_heating"] else 0
@@ -38,7 +39,9 @@ def on_message(topic, msg):
                 "heating": state["heating"],
                 "manual_heating": state["manual_heating"],
                 "current_temp": state["current_temp"],
-                "stop_temperature": state["stop_temperature"]
+                "stop_temperature": state["stop_temperature"],
+                "shutdown_heating": state["shutdown_heating"],
+                "shutdown_time_left": (SHUTDOWN_HEATING_TIME - (time.time() - state["shutdown_time"]))
             }
             print("query reply", reply)
             client.publish(TOPIC_SOLAR_HEATER_STATUS, json.dumps(reply))

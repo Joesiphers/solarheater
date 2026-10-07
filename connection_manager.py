@@ -1,7 +1,7 @@
 import uasyncio as asyncio
 import network, time
 import mqtt_handle as mh
-from config import WIFI_SSID, WIFI_PASSWORD, WIFI_CONFIG, ACTIVE_START_HOUR ,ACTIVE_END_HOUR
+from config import WIFI_SSID, WIFI_PASSWORD, WIFI_CONFIG, ACTIVE_START_HOUR, ACTIVE_END_HOUR
 from set_local_time import get_local_time
 # ============================================================
 # Globals shared between coroutines
@@ -48,28 +48,24 @@ async def wifi_manager():
                 print("WiFi: Connecting to", WIFI_SSID)
                 wlan.connect(WIFI_SSID, WIFI_PASSWORD)
                 await asyncio.sleep(2)
-                for _ in range(10):
-                    synced=False
+
+                for attempt in range(5):
                     if wlan.isconnected():
-                        print ("check synced time")
-                        for _ in range(10):
-                            synced=get_local_time()
-                            print ("await for time sync",synced )
-                            if synced:
-                                print("Time sync at boot", time.localtime())
-                                firstboot = False
-                                break
-                    if synced==True:
-                        break
+                        synced = get_local_time()
+                        print("await for time sync", synced)
+                        if synced:
+                            print("Time sync at boot", time.localtime())
+                            firstboot = False
+                            break
                     await asyncio.sleep(1)
 
-                if wlan.isconnected():
-                    wifi_connected = True
-                    print("WiFi: Connected — IP:", wlan.ifconfig()[0],
-                          "RSSI:", wlan.status('rssi'))
-                else:
-                    wifi_connected = False
-                    print("WiFi: Connection failed")
+            if wlan.isconnected():
+                wifi_connected = True
+                print("WiFi: Connected — IP:", wlan.ifconfig()[0],
+                      "RSSI:", wlan.status('rssi'))
+            else:
+                wifi_connected = False
+                print("WiFi: Connection failed")
 
         except Exception as e:
             print("WiFi error:", e)
